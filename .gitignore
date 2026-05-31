@@ -1,0 +1,52 @@
+# ── Node / build output ─────────────────────────────────────────
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# ── Logs ────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Environment / secrets ──────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+private/
+.secrets/
+
+# ── Editors / IDE ───────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.history/
+
+# ── OS files ────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Claude / AI tooling ─────────────────────────────────────────
+.claude/
+.claude_history
+.cursor/
+.cursorignore
+.github-copilot/
+
+# ── Misc ────────────────────────────────────────────────────────
+.cache/
+.eslintcache
+.npm/

@@ -1,0 +1,169 @@
+openapi: 3.0.3
+info:
+  title: Weather HATEOAS API
+  version: 2.0.0
+  description: |
+    Demonstration of Richardson Maturity Level 3 (Hypermedia As The Engine Of Application State)
+    with URL-path API versioning and IP rate limiting.
+
+    Every resource ships with a `_links` object that lets clients navigate the API
+    by following links rather than constructing URLs. v2 keeps v1 intact and adds
+    write operations, embedded resources, and cursor pagination.
+  contact:
+    name: Paulo Andrade
+    url: https://github.com/ajmaqpaulo
+
+servers:
+  - url: http://localhost:3050
+    description: Local dev
+
+tags:
+  - name: cities
+    description: Cities for which we serve weather data
+  - name: forecast
+    description: Per-city forecast (the next 3 days, synthetic)
+  - name: observations
+    description: Historical observations (timeseries)
+
+paths:
+  /api/v1/cities:
+    get:
+      tags: [cities]
+      summary: List cities (v1)
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CityCollectionV1"
+
+  /api/v1/cities/{id}:
+    get:
+      tags: [cities]
+      summary: Single city with links to forecast and observations
+      parameters: [ { $ref: "#/components/parameters/CityId" } ]
+      responses:
+        "200": { description: ok }
+        "404": { description: not found }
+
+  /api/v1/cities/{id}/forecast:
+    get:
+      tags: [forecast]
+      summary: Three-day forecast (deterministic from city id; demo data)
+      parameters: [ { $ref: "#/components/parameters/CityId" } ]
+      responses:
+        "200": { description: ok }
+
+  /api/v1/cities/{id}/observations:
+    get:
+      tags: [observations]
+      summary: Paginated historical observations (offset-based pagination in v1)
+      parameters:
+        - { $ref: "#/components/parameters/CityId" }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200": { description: ok }
+
+  /api/v2/cities:
+    get:
+      tags: [cities]
+      summary: List cities (v2 — adds embedded latest observation)
+      responses:
+        "200": { description: ok }
+    post:
+      tags: [cities]
+      summary: Create a city (v2 only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCityRequest"
+      responses:
+        "201": { description: created }
+        "400": { description: invalid input }
+        "409": { description: conflict (name already exists) }
+
+  /api/v2/cities/{id}:
+    get:
+      tags: [cities]
+      summary: Single city (v2 — includes _embedded forecast)
+      parameters: [ { $ref: "#/components/parameters/CityId" } ]
+      responses:
+        "200": { description: ok }
+
+  /api/v2/cities/{id}/observations:
+    get:
+      tags: [observations]
+      summary: Paginated observations (CURSOR-based pagination in v2)
+      parameters:
+        - { $ref: "#/components/parameters/CityId" }
+        - in: query
+          name: cursor
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200": { description: ok }
+
+components:
+  parameters:
+    CityId:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  schemas:
+    CityCollectionV1:
+      type: object
+      required: [count, items, _links]
+      properties:
+        count: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CityV1" }
+        _links: { $ref: "#/components/schemas/Links" }
+
+    CityV1:
+      type: object
+      required: [id, name, country, latitude, longitude, _links]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        country: { type: string }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/Link"
+
+    CreateCityRequest:
+      type: object
+      required: [name, country, latitude, longitude]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        country: { type: string, minLength: 2, maxLength: 2 }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+
+    Link:
+      type: object
+      required: [href]
+      properties:
+        href: { type: string, format: uri }
+        method: { type: string, default: GET }
+        title: { type: string }
+
+    Links:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/Link"
